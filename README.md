@@ -1,8 +1,8 @@
 # PokeTaka Alert
 
-![Version](https://img.shields.io/badge/version-1.0.0-7e57c2)
+![Version](https://img.shields.io/badge/version-1.1.0-7e57c2)
 
-A small Chrome extension that tells you when the **Favoured type** changes on [PokeTaka](https://poketaka.fr/home), so you never have to keep checking the page yourself.
+A small Chrome extension that tells you when the **Favoured type** changes on [PokeTaka](https://poketaka.fr/home), and when **Exceptional Weather** is approaching or happening on the expeditions page, so you never have to keep checking the page yourself.
 
 Created by **Annabelesca**.
 
@@ -19,6 +19,12 @@ PokeTaka shows a *Favoured type* badge on its home page. When that type changes,
 - **It remembers the last type it saw**, even if you close the page or restart your browser. This way you only get alerted when something has really changed.
 
 When you click the extension icon, the label disappears, which means "alert seen".
+
+On the [expeditions page](https://poketaka.fr/expeditions), it also watches for the **Exceptional Weather** messages:
+
+- **A notification when Exceptional Weather is approaching.**
+- **A notification when Exceptional Weather is happening.**
+- You get **one alert each time the message appears**, not one every few seconds while it stays on screen.
 
 ## Screenshots
 
@@ -64,7 +70,7 @@ You are done. Open [poketaka.fr](https://poketaka.fr/home) and leave the tab ope
 
 ## Privacy
 
-PokeTaka Alert only runs on poketaka.fr. It does not collect, send or share any data. The only thing it stores, on your own computer, is the last type it saw.
+PokeTaka Alert only runs on poketaka.fr. It does not collect, send or share any data. The only things it stores, on your own computer, are the last type it saw and whether the weather messages are currently showing.
 
 ## Browser support
 

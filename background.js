@@ -1,7 +1,9 @@
 // ============================================================
 // PokeTaka Alert - Service worker (background)
-// Recibe el aviso del content script y muestra la notificación
-// y el badge (con color según el tipo) sobre el icono.
+// Recibe los avisos del content script y muestra:
+//   - Cambio de tipo favorecido: notificación + badge con color.
+//   - Clima excepcional (se viene / está ocurriendo): notificación.
+// v1.1.0 - Annabelesca
 // ============================================================
 
 // --- Configuración del badge ---
@@ -50,9 +52,32 @@ function getTextColor(type) {
   return LIGHT_TYPES.has(type.toLowerCase()) ? "#000000" : "#FFFFFF";
 }
 
-// --- Escucha del aviso del content script ---
+// --- Escucha de los avisos del content script ---
 
 chrome.runtime.onMessage.addListener((msg) => {
+
+  // Aviso de clima excepcional (se viene / está ocurriendo).
+  // El texto de la notificación lo manda el content script (msg.message).
+  if (msg.action === "weatherAlert") {
+    // Id único en cada aviso. Si se reutilizara el mismo id, Chrome
+    // actualizaría en silencio la notificación anterior (que sigue en el
+    // centro de notificaciones) y no volvería a saltar el aviso.
+    // Los avisos duplicados entre pestañas ya los evita el content script.
+    console.log("[PokeTaka bg] weatherAlert recibido:", msg);
+    chrome.notifications.create(`weatherAlert-${msg.key}-${Date.now()}`, {
+      type: "basic",
+      iconUrl: "icon128.png",
+      title: "PokeTaka Alert",
+      message: msg.message,
+      priority: 2
+    }, (id) => {
+      // Si algo falla al crear la notificación, aparece aquí
+      console.log("[PokeTaka bg] notificación creada:", id, chrome.runtime.lastError ?? "sin errores");
+    });
+    return;
+  }
+
+  // Cambio de tipo favorecido
   if (msg.action !== "typeChanged") return;
 
   // 1. Notificación de escritorio
@@ -74,17 +99,3 @@ chrome.runtime.onMessage.addListener((msg) => {
 chrome.action.onClicked.addListener(() => {
   chrome.action.setBadgeText({ text: "" });
 });
-
-  // Aviso de clima excepcional
-  if (msg.action === "weatherAlert") {
-    // Id fijo ("weatherAlert"): si dos pestañas avisan a la vez,
-    // la segunda notificación sustituye a la primera en vez de duplicarse.
-    chrome.notifications.create("weatherAlert", {
-      type: "basic",
-      iconUrl: "icon128.png",
-      title: "PokeTaka Alert",
-      message: "Exceptional Weather Approaching!",
-      priority: 2
-    });
-    return;
-  }

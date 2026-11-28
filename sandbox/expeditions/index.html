@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PokeTaka Alert - Sandbox (Expeditions)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  .banner { margin: 1rem 0; padding: .8rem 1rem; border-radius: 8px; background: #fff3cd; border: 1px solid #e0b400; font-weight: 600; }
+  .routes { display: grid; gap: .5rem; margin: 1rem 0; }
+  .route { border: 1px solid #bbb; border-radius: 8px; padding: .5rem .8rem; }
+  button { margin: .2rem; padding: .4rem .8rem; cursor: pointer; }
+  .log { background: #f4f4f4; padding: .6rem; font-family: monospace; font-size: .85rem; min-height: 3rem; white-space: pre-wrap; }
+  .tpl { display: none; }
+</style>
+</head>
+<body>
+<h1>Expeditions &mdash; Sandbox</h1>
+<p>La ruta es <code>/expeditions/</code>, como en la web real. El mensaje aparece y desaparece con los botones.</p>
+
+<div id="banner-zone"></div>
+
+<div class="routes">
+  <div class="route">Route 1: Windy</div>
+  <div class="route">Route 2: Sunny</div>
+  <div class="route">Route 3: Rainy</div>
+</div>
+
+<!-- Plantilla OCULTA con el texto: la extensión NO debe avisar por esto -->
+<div class="tpl">Exceptional Weather Approaching</div>
+
+<h2>Probar el aviso</h2>
+<button id="show">Se viene: Approaching</button>
+<button id="show-active">Está ocurriendo</button>
+<button id="hide">Quitar mensaje</button>
+<button id="show-split">Mostrar (texto partido en varios elementos)</button>
+<button id="show-typo">Mostrar (variante "Approching")</button>
+
+<h2>Registro</h2>
+<div class="log" id="log"></div>
+
+<script>
+const zone = document.getElementById("banner-zone");
+const logEl = document.getElementById("log");
+function log(m){ logEl.textContent = new Date().toLocaleTimeString() + "  " + m + "\n" + logEl.textContent; }
+function put(html, msg){ zone.innerHTML = '<div class="banner">' + html + '</div>'; log(msg); }
+document.getElementById("show").onclick = () => put("Exceptional Weather Approaching!", "Mostrado: se viene");
+document.getElementById("show-active").onclick = () => put("Exceptional Weather in progress!", "Mostrado: está ocurriendo");
+document.getElementById("show-split").onclick = () => put("<span>Exceptional</span> <b>Weather</b> <em>Approaching</em>", "Mensaje mostrado (partido)");
+document.getElementById("show-typo").onclick = () => put("Exceptional Weather Approching", "Mensaje mostrado (variante)");
+document.getElementById("hide").onclick = () => { zone.innerHTML = ""; log("Mensaje quitado"); };
+</script>
+</body>
+</html>

@@ -1,9 +1,9 @@
 // ============================================================
 // PokeTaka Alert - Content script
-// Vigila dos cosas en la página y avisa al background:
+// Vigila varias cosas en la página y avisa al background:
 //   1. El icono del "tipo favorecido": avisa cuando CAMBIA.
-//   2. El mensaje "Exceptional Weather Approaching": avisa cuando
-//      APARECE (no está siempre, solo de vez en cuando).
+//   2. Los mensajes de clima excepcional: avisa cuando APARECEN
+//      (se aproxima / está ocurriendo). No están siempre.
 // v1.1.0 - Annabelesca
 // ============================================================
 
@@ -14,22 +14,39 @@
 // de tipo de otras zonas de la página.
 const SELECTOR = '.league-boost-badge img[src*="/img/types/"]';
 
-// Texto del aviso de clima excepcional. Admite varios espacios o saltos
-// de línea entre palabras y tanto "Approaching" como "Approching".
-const WEATHER_REGEX = /exceptional\s+weather\s+approa?ching/i;
+// Avisos de clima excepcional. Cada uno tiene:
+//   key     -> nombre con el que se recuerda su estado
+//   regex   -> texto que se busca en la página (sin importar mayúsculas)
+//   message -> texto de la notificación
+// Para añadir otro aviso, basta con añadir otra línea a la lista.
+const WEATHER_ALERTS = [
+  {
+    // "Se viene". Admite "Approaching" y "Approching".
+    key: "weatherApproaching",
+    regex: /exceptional\s+weather\s+approa?ching/i,
+    message: "Exceptional Weather Approaching!"
+  },
+  {
+    // "Está ocurriendo": "Exceptional Weather" SIN "Approaching" detrás,
+    // para que no se confunda con el aviso de arriba.
+    // AJUSTAR si el texto real de la web es distinto.
+    key: "weatherActive",
+    regex: /exceptional\s+weather(?!\s+approa?ching)/i,
+    message: "Exceptional Weather is happening now!"
+  }
+];
 
-// El aviso de clima solo se busca en las páginas cuya ruta empiece por
-// esto. Es importante: si se buscara también en otras páginas, al no
-// verlo allí la extensión pensaría que ha desaparecido y volvería a
-// avisar al regresar. Si el mensaje sale en más sitios, añade rutas.
+// Los avisos de clima solo se buscan en las páginas cuya ruta empiece por
+// esto. Es importante: si se buscaran también en otras páginas, al no
+// verlos allí la extensión pensaría que han desaparecido y volvería a
+// avisar al regresar. Si salen en más sitios, añade rutas.
 const WEATHER_PATHS = ["/expeditions"];
 
 // Espera (ms) tras el último cambio del DOM antes de comprobar
 const DEBOUNCE_MS = 150;
 
-// Claves con las que se guarda el estado en chrome.storage.local
+// Clave con la que se guarda el último tipo en chrome.storage.local
 const STORAGE_KEY = "lastType";
-const WEATHER_KEY = "weatherAlertActive";
 
 // Ponlo en true para ver mensajes en la consola de la página (F12).
 // Déjalo en false cuando todo funcione.
@@ -97,37 +114,43 @@ async function detectType() {
   });
 }
 
-// --- 2. Aviso de clima excepcional ---
+// --- 2. Avisos de clima excepcional ---
 
-// ¿Estamos en una página donde puede salir el aviso de clima?
+// ¿Estamos en una página donde pueden salir los avisos de clima?
 function isWeatherPage() {
   return WEATHER_PATHS.some(path => location.pathname.startsWith(path));
 }
 
-// ¿Se ve el mensaje ahora mismo? innerText solo contiene el texto
-// visible, así que se ignoran plantillas ocultas y scripts.
-function isWeatherAlertVisible() {
-  return WEATHER_REGEX.test(document.body.innerText);
-}
-
-// Avisa solo en el momento en que el mensaje PASA de no estar a estar.
-// El estado se guarda para no repetir el aviso mientras siga visible
-// (ni al recargar la página), y se borra cuando desaparece, de modo
-// que la próxima vez que aparezca vuelve a avisar.
-async function detectWeatherAlert() {
+// Para cada aviso, avisa solo en el momento en que PASA de no estar a
+// estar. El estado se guarda para no repetir el aviso mientras siga
+// visible (ni al recargar la página), y se borra cuando desaparece, de
+// modo que la próxima vez que aparezca vuelve a avisar.
+// Cada aviso va por separado: si pasa de "se viene" a "está ocurriendo",
+// el primero se da por terminado y se avisa del segundo.
+async function detectWeatherAlerts() {
   if (!isWeatherPage()) return;
 
-  const visible = isWeatherAlertVisible();
-  const stored = await chrome.storage.local.get(WEATHER_KEY);
-  const wasActive = stored[WEATHER_KEY] === true;
+  // innerText solo contiene el texto visible, así que se ignoran
+  // plantillas ocultas y scripts.
+  const text = document.body.innerText;
+  const stored = await chrome.storage.local.get(WEATHER_ALERTS.map(a => a.key));
 
-  if (visible && !wasActive) {
-    await chrome.storage.local.set({ [WEATHER_KEY]: true });
-    log("aviso de clima excepcional detectado");
-    notifyBackground({ action: "weatherAlert" });
-  } else if (!visible && wasActive) {
-    await chrome.storage.local.set({ [WEATHER_KEY]: false });
-    log("el aviso de clima excepcional ha desaparecido");
+  for (const alert of WEATHER_ALERTS) {
+    const visible = alert.regex.test(text);
+    const wasActive = stored[alert.key] === true;
+
+    if (visible && !wasActive) {
+      await chrome.storage.local.set({ [alert.key]: true });
+      log("aviso de clima detectado:", alert.key);
+      notifyBackground({
+        action: "weatherAlert",
+        key: alert.key,
+        message: alert.message
+      });
+    } else if (!visible && wasActive) {
+      await chrome.storage.local.set({ [alert.key]: false });
+      log("aviso de clima desaparecido:", alert.key);
+    }
   }
 }
 
@@ -136,7 +159,7 @@ async function detectWeatherAlert() {
 // Ejecuta las comprobaciones y muestra en consola cualquier error
 function safeDetect() {
   detectType().catch(err => log("error (tipo):", err));
-  detectWeatherAlert().catch(err => log("error (clima):", err));
+  detectWeatherAlerts().catch(err => log("error (clima):", err));
 }
 
 // Agrupa ráfagas de cambios en una sola comprobación

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PokeTaka Alert - Sandbox</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; }
+  h2 { font-size: 1rem; margin-top: 2rem; }
+  .league-boost-badge { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .7rem;
+    border: 1px solid #999; border-radius: 8px; background: #fff; cursor: pointer; }
+  .type-icon { display: inline-flex; align-items: center; }
+  .type-icon__popover { margin-left: .4rem; font-size: .8rem; color: #555; }
+  .controls button { margin: .2rem; padding: .35rem .7rem; cursor: pointer; }
+  .box { border: 1px dashed #bbb; padding: .7rem; border-radius: 8px; }
+  .log { background: #f4f4f4; padding: .6rem; font-family: monospace; font-size: .85rem; min-height: 3rem; }
+</style>
+</head>
+<body>
+<h1>PokeTaka Alert &mdash; Sandbox</h1>
+<p>Copia de la estructura real del badge de tipo favorecido. Los botones simulan los cambios de la web.</p>
+
+<h2>Zona real (la que debe detectar la extensión)</h2>
+<div id="badge-zone">
+  <button type="button" class="league-boost-badge" popovertarget="league-boost-popover">
+    <span>Favoured type</span>
+    <span class="type-icon">
+      <span class="type-icon__trigger">
+        <img src="/img/types/water.png" alt="Water" width="18" height="18" loading="lazy" decoding="async">
+      </span>
+      <span class="type-icon__popover" aria-hidden="true">Water</span>
+    </span>
+  </button>
+</div>
+
+<h2>Señuelos (NO deben detectarse)</h2>
+<div class="box">
+  Otra zona, icono de 24×24:
+  <img src="/img/types/fire.png" alt="Fire" width="24" height="24">
+  &nbsp; Otra zona, icono de 18×18 fuera del badge:
+  <img src="/img/types/grass.png" alt="Grass" width="18" height="18">
+</div>
+
+<h2>Cambiar el tipo favorecido</h2>
+<div class="controls" id="controls"></div>
+<div class="controls">
+  <button id="random">Tipo aleatorio</button>
+  <button id="remove">Quitar el badge</button>
+  <button id="restore">Volver a poner el badge</button>
+</div>
+
+<h2>Registro</h2>
+<div class="log" id="log"></div>
+
+<script>
+const TYPES = ["normal","fire","water","electric","grass","ice","fighting","poison","ground",
+  "flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"];
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const zone = document.getElementById("badge-zone");
+const logEl = document.getElementById("log");
+let badgeHTML = zone.innerHTML;
+let current = "water";
+
+function log(msg) { logEl.textContent = new Date().toLocaleTimeString() + "  " + msg + "\n" + logEl.textContent; }
+
+function setType(t) {
+  const img = zone.querySelector("img");
+  if (!img) { log("No hay badge: no se puede cambiar el tipo"); return; }
+  img.src = "/img/types/" + t + ".png";
+  img.alt = cap(t);
+  zone.querySelector(".type-icon__popover").textContent = cap(t);
+  current = t;
+  log("Tipo cambiado a " + cap(t));
+}
+
+const controls = document.getElementById("controls");
+TYPES.forEach(t => {
+  const b = document.createElement("button");
+  b.textContent = cap(t);
+  b.onclick = () => setType(t);
+  controls.appendChild(b);
+});
+
+document.getElementById("random").onclick = () => {
+  const options = TYPES.filter(t => t !== current);
+  setType(options[Math.floor(Math.random() * options.length)]);
+};
+document.getElementById("remove").onclick = () => { zone.innerHTML = ""; log("Badge eliminado del DOM"); };
+document.getElementById("restore").onclick = () => {
+  zone.innerHTML = badgeHTML;
+  current = "water";
+  log("Badge restaurado (Water)");
+};
+</script>
+</body>
+</html>
