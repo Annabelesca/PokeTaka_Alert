@@ -57,7 +57,7 @@ That's all. There is nothing to configure.
 
 PokeTaka Alert is installed manually from the Releases page of this repository. It takes about a minute.
 
-1. **Download the extension.** Go to the [latest release](../../releases/latest) of this repository and download the file `PokeTaka-Alert-v1.0.0.zip` from the **Assets** section at the bottom. (You do not need the files called *Source code*.)
+1. **Download the extension.** Go to the [latest release](../../releases/latest) of this repository and download the file `PokeTaka-Alert-v1.1.0.zip` from the **Assets** section at the bottom. (You do not need the files called *Source code*.)
 2. **Unzip the file** somewhere you will not delete it later (for example, a folder in your Documents). Chrome needs the folder to stay in place.
 3. **Open the extensions page.** In Chrome, type `chrome://extensions` in the address bar and press Enter.
 4. **Turn on Developer mode.** Use the switch in the top-right corner.
