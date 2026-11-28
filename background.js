@@ -74,3 +74,17 @@ chrome.runtime.onMessage.addListener((msg) => {
 chrome.action.onClicked.addListener(() => {
   chrome.action.setBadgeText({ text: "" });
 });
+
+  // Aviso de clima excepcional
+  if (msg.action === "weatherAlert") {
+    // Id fijo ("weatherAlert"): si dos pestañas avisan a la vez,
+    // la segunda notificación sustituye a la primera en vez de duplicarse.
+    chrome.notifications.create("weatherAlert", {
+      type: "basic",
+      iconUrl: "icon128.png",
+      title: "PokeTaka Alert",
+      message: "Exceptional Weather Approaching!",
+      priority: 2
+    });
+    return;
+  }

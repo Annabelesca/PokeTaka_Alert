@@ -21,7 +21,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://poketaka.fr/expeditions"],
+      "matches": ["https://poketaka.fr/expeditions", "http://localhost:8000/*"],
       "js": ["content.js"],
       "run_at": "document_idle"
     }
