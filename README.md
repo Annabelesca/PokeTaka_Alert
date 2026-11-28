@@ -25,7 +25,7 @@ Notifications **close on their own after a few seconds**, so they do not pile up
 On the [expeditions page](https://poketaka.fr/expeditions), it also watches for the **Exceptional Weather** messages:
 
 - **A notification when Exceptional Weather is approaching.**
-- **A notification when Exceptional Weather is happening.**
+- **A notification when Exceptional Weather is happening**, with the name of the weather.
 - **A notification when Exceptional Weather has ended.**
 - **A "!" on the extension icon** while it is on (amber when approaching, red when happening). It goes away when the weather ends or when you click the icon.
 - You get **one alert each time the message appears**, not one every few seconds while it stays on screen.

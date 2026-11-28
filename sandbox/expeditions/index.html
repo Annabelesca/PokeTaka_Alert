@@ -5,19 +5,30 @@
 <title>PokeTaka Alert - Sandbox (Expeditions)</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
-  .banner { margin: 1rem 0; padding: .8rem 1rem; border-radius: 8px; background: #fff3cd; border: 1px solid #e0b400; font-weight: 600; }
+  .weather-alert { display: inline-flex; align-items: center; gap: .6rem; margin: 1rem 0; padding: .6rem 1rem;
+    border-radius: 10px; background: #2b3a46; color: #fff; }
+  .weather-alert__content { display: flex; flex-direction: column; }
+  .weather-alert__label { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; opacity: .75; }
+  .weather-alert__value { font-weight: 700; }
   .routes { display: grid; gap: .5rem; margin: 1rem 0; }
   .route { border: 1px solid #bbb; border-radius: 8px; padding: .5rem .8rem; }
   button { margin: .2rem; padding: .4rem .8rem; cursor: pointer; }
   .log { background: #f4f4f4; padding: .6rem; font-family: monospace; font-size: .85rem; min-height: 3rem; white-space: pre-wrap; }
-  .tpl { display: none; }
 </style>
 </head>
 <body>
 <h1>Expeditions &mdash; Sandbox</h1>
-<p>La ruta es <code>/expeditions/</code>, como en la web real. El mensaje aparece y desaparece con los botones.</p>
+<p>La ruta es <code>/expeditions/</code>, como en la web real. La ventanita <em>Weather alert</em> usa la misma estructura que la web.</p>
 
-<div id="banner-zone"></div>
+<!-- Copia OCULTA de la ventanita: la extensión NO debe avisar por esto -->
+<div class="weather-alert" data-weather-alert="approaching" style="display:none">
+  <span class="weather-alert__content">
+    <span class="weather-alert__label">Weather alert</span>
+    <span class="weather-alert__value">Exceptional weather approaching</span>
+  </span>
+</div>
+
+<div id="alert-zone"></div>
 
 <div class="routes">
   <div class="route">Route 1: Windy</div>
@@ -25,29 +36,38 @@
   <div class="route">Route 3: Rainy</div>
 </div>
 
-<!-- Plantilla OCULTA con el texto: la extensión NO debe avisar por esto -->
-<div class="tpl">Exceptional Weather Approaching</div>
-
-<h2>Probar el aviso</h2>
-<button id="show">Se viene: Approaching</button>
-<button id="show-active">Está ocurriendo</button>
-<button id="hide">Quitar mensaje</button>
-<button id="show-split">Mostrar (texto partido en varios elementos)</button>
-<button id="show-typo">Mostrar (variante "Approching")</button>
+<h2>Probar la ventanita</h2>
+<p>Espera 3 segundos entre pasos: es el tiempo que la extensión espera para dar por terminado el aviso.</p>
+<button id="approaching">1. Se viene (approaching)</button>
+<button id="active">2. Está ocurriendo (Thunderstorm)</button>
+<button id="remove">3. Quitar (termina)</button>
+<button id="flicker">Parpadeo (quitar y volver en 1 s)</button>
 
 <h2>Registro</h2>
 <div class="log" id="log"></div>
 
 <script>
-const zone = document.getElementById("banner-zone");
+const zone = document.getElementById("alert-zone");
 const logEl = document.getElementById("log");
 function log(m){ logEl.textContent = new Date().toLocaleTimeString() + "  " + m + "\n" + logEl.textContent; }
-function put(html, msg){ zone.innerHTML = '<div class="banner">' + html + '</div>'; log(msg); }
-document.getElementById("show").onclick = () => put("Exceptional Weather Approaching!", "Mostrado: se viene");
-document.getElementById("show-active").onclick = () => put("Exceptional Weather in progress!", "Mostrado: está ocurriendo");
-document.getElementById("show-split").onclick = () => put("<span>Exceptional</span> <b>Weather</b> <em>Approaching</em>", "Mensaje mostrado (partido)");
-document.getElementById("show-typo").onclick = () => put("Exceptional Weather Approching", "Mensaje mostrado (variante)");
-document.getElementById("hide").onclick = () => { zone.innerHTML = ""; log("Mensaje quitado"); };
+
+function box(state, value) {
+  return '<div class="weather-alert" data-weather-alert="' + state + '">' +
+    '<i aria-hidden="true"></i>' +
+    '<span class="weather-alert__content">' +
+      '<span class="weather-alert__label">Weather alert</span>' +
+      '<span class="weather-alert__value">\n                            ' + value + '\n                    </span>' +
+    '</span></div>';
+}
+
+document.getElementById("approaching").onclick = () => { zone.innerHTML = box("approaching", "Exceptional weather approaching"); log("Ventanita: approaching"); };
+// El valor real del atributo cuando ocurre es desconocido; la extensión trata cualquier valor distinto de "approaching" como "ocurriendo"
+document.getElementById("active").onclick = () => { zone.innerHTML = box("active", "Thunderstorm"); log("Ventanita: active (Thunderstorm)"); };
+document.getElementById("remove").onclick = () => { zone.innerHTML = ""; log("Ventanita quitada"); };
+document.getElementById("flicker").onclick = () => {
+  const html = zone.innerHTML; zone.innerHTML = ""; log("Ventanita quitada un instante...");
+  setTimeout(() => { zone.innerHTML = html; log("...y vuelve"); }, 1000);
+};
 </script>
 </body>
 </html>
