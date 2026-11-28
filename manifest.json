@@ -2,9 +2,17 @@
   "manifest_version": 3,
   "name": "PokeTaka Alert",
   "version": "1.1.0",
-  "description": "Alerts you when PokeTaka's Favoured type changes or Exceptional Weather is approaching or happening.",
-  "permissions": ["notifications", "storage"],
-  "background": { "service_worker": "background.js" },
+  "description": "Alerts you when PokeTaka's Favoured type changes or Exceptional Weather is approaching, happening or over.",
+  "permissions": [
+    "notifications",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://poketaka.fr/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_title": "PokeTaka Alert",
     "default_icon": {
@@ -26,7 +34,9 @@
         "https://poketaka.fr/*",
         "http://localhost:8000/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]

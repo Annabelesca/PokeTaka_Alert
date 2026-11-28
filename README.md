@@ -20,10 +20,14 @@ PokeTaka shows a *Favoured type* badge on its home page. When that type changes,
 
 When you click the extension icon, the label disappears, which means "alert seen".
 
+Notifications **close on their own after a few seconds**, so they do not pile up. **Click a notification** to jump straight to PokeTaka: it opens the right page, or switches to the tab if it is already open.
+
 On the [expeditions page](https://poketaka.fr/expeditions), it also watches for the **Exceptional Weather** messages:
 
 - **A notification when Exceptional Weather is approaching.**
 - **A notification when Exceptional Weather is happening.**
+- **A notification when Exceptional Weather has ended.**
+- **A "!" on the extension icon** while it is on (amber when approaching, red when happening). It goes away when the weather ends or when you click the icon.
 - You get **one alert each time the message appears**, not one every few seconds while it stays on screen.
 
 ## Screenshots

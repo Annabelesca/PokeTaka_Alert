@@ -3,7 +3,7 @@
 // Vigila varias cosas en la página y avisa al background:
 //   1. El icono del "tipo favorecido": avisa cuando CAMBIA.
 //   2. Los mensajes de clima excepcional: avisa cuando APARECEN
-//      (se aproxima / está ocurriendo). No están siempre.
+//      (se aproxima / está ocurriendo) y cuando TERMINAN.
 // v1.1.0 - Annabelesca
 // ============================================================
 
@@ -15,16 +15,24 @@
 const SELECTOR = '.league-boost-badge img[src*="/img/types/"]';
 
 // Avisos de clima excepcional. Cada uno tiene:
-//   key     -> nombre con el que se recuerda su estado
-//   regex   -> texto que se busca en la página (sin importar mayúsculas)
-//   message -> texto de la notificación
-// Para añadir otro aviso, basta con añadir otra línea a la lista.
+//   key            -> nombre con el que se recuerda su estado
+//   regex          -> texto que se busca en la página (sin importar mayúsculas)
+//   message        -> texto de la notificación cuando aparece
+//   endMessage     -> (opcional) texto de la notificación cuando termina.
+//                     Si no se pone, no se avisa de que ha terminado.
+//   badgeColor     -> color de fondo del "!" sobre el icono
+//   badgeTextColor -> color del "!"
+// Para añadir otro aviso, basta con añadir otro bloque a la lista.
 const WEATHER_ALERTS = [
   {
     // "Se viene". Admite "Approaching" y "Approching".
+    // Sin endMessage: cuando pasa a "está ocurriendo", avisar de que
+    // "se viene" ha terminado sería ruido.
     key: "weatherApproaching",
     regex: /exceptional\s+weather\s+approa?ching/i,
-    message: "Exceptional Weather Approaching!"
+    message: "Exceptional Weather Approaching!",
+    badgeColor: "#F9A825",
+    badgeTextColor: "#000000"
   },
   {
     // "Está ocurriendo": "Exceptional Weather" SIN "Approaching" detrás,
@@ -32,15 +40,23 @@ const WEATHER_ALERTS = [
     // AJUSTAR si el texto real de la web es distinto.
     key: "weatherActive",
     regex: /exceptional\s+weather(?!\s+approa?ching)/i,
-    message: "Exceptional Weather is happening now!"
+    message: "Exceptional Weather is happening now!",
+    endMessage: "Exceptional Weather has ended.",
+    badgeColor: "#D32F2F",
+    badgeTextColor: "#FFFFFF"
   }
 ];
 
 // Los avisos de clima solo se buscan en las páginas cuya ruta empiece por
 // esto. Es importante: si se buscaran también en otras páginas, al no
-// verlos allí la extensión pensaría que han desaparecido y volvería a
-// avisar al regresar. Si salen en más sitios, añade rutas.
+// verlos allí la extensión pensaría que han desaparecido. Si salen en
+// más sitios, añade rutas.
 const WEATHER_PATHS = ["/expeditions"];
+
+// Cuánto espera (ms) a que un mensaje de clima siga sin verse antes de
+// darlo por terminado. Evita falsos "ha terminado" si la web vuelve a
+// pintar la página y el mensaje desaparece un instante.
+const WEATHER_END_GRACE_MS = 3000;
 
 // Espera (ms) tras el último cambio del DOM antes de comprobar
 const DEBOUNCE_MS = 150;
@@ -53,6 +69,13 @@ const STORAGE_KEY = "lastType";
 const DEBUG = true;
 
 let timer = null;
+
+// Temporizadores de "¿ha terminado?" pendientes, por aviso
+const endTimers = {};
+
+// Avisos que se han llegado a ver en ESTA carga de página. Sirve para no
+// anunciar "ha terminado" de algo que ya no estaba cuando abriste la web.
+const seenOnThisPage = {};
 
 // --- Utilidades ---
 
@@ -121,10 +144,42 @@ function isWeatherPage() {
   return WEATHER_PATHS.some(path => location.pathname.startsWith(path));
 }
 
-// Para cada aviso, avisa solo en el momento en que PASA de no estar a
-// estar. El estado se guarda para no repetir el aviso mientras siga
-// visible (ni al recargar la página), y se borra cuando desaparece, de
-// modo que la próxima vez que aparezca vuelve a avisar.
+// ¿Queda algún aviso de clima activo? Se lee del almacenamiento, que
+// comparten todas las pestañas.
+async function anyWeatherActive() {
+  const stored = await chrome.storage.local.get(WEATHER_ALERTS.map(a => a.key));
+  return WEATHER_ALERTS.some(a => stored[a.key] === true);
+}
+
+// Se ejecuta cuando un mensaje lleva WEATHER_END_GRACE_MS sin verse:
+// ahora sí se da por terminado.
+async function finishWeatherAlert(alert) {
+  delete endTimers[alert.key];
+
+  // Si hemos salido de la página de expediciones, no se puede saber
+  if (!isWeatherPage()) return;
+
+  // Última comprobación: si ha vuelto a aparecer, no ha terminado
+  if (alert.regex.test(document.body.innerText)) return;
+
+  await chrome.storage.local.set({ [alert.key]: false });
+  log("aviso de clima terminado:", alert.key);
+
+  notifyBackground({
+    action: "weatherEnded",
+    key: alert.key,
+    // Solo se anuncia "ha terminado" si lo hemos visto en esta página
+    message: seenOnThisPage[alert.key] ? alert.endMessage : undefined,
+    // El background usa esto para saber si ya puede quitar el "!"
+    anyActive: await anyWeatherActive()
+  });
+}
+
+// Para cada aviso:
+//  - APARECE (pasa de no estar a estar): avisa una sola vez. El estado se
+//    guarda para no repetir el aviso mientras siga visible, ni al recargar.
+//  - DESAPARECE: espera WEATHER_END_GRACE_MS y, si sigue sin verse, lo da
+//    por terminado. La próxima vez que aparezca vuelve a avisar.
 // Cada aviso va por separado: si pasa de "se viene" a "está ocurriendo",
 // el primero se da por terminado y se avisa del segundo.
 async function detectWeatherAlerts() {
@@ -139,17 +194,32 @@ async function detectWeatherAlerts() {
     const visible = alert.regex.test(text);
     const wasActive = stored[alert.key] === true;
 
-    if (visible && !wasActive) {
-      await chrome.storage.local.set({ [alert.key]: true });
-      log("aviso de clima detectado:", alert.key);
-      notifyBackground({
-        action: "weatherAlert",
-        key: alert.key,
-        message: alert.message
-      });
-    } else if (!visible && wasActive) {
-      await chrome.storage.local.set({ [alert.key]: false });
-      log("aviso de clima desaparecido:", alert.key);
+    if (visible) {
+      seenOnThisPage[alert.key] = true;
+
+      // Estaba esperando para darse por terminado: falsa alarma
+      if (endTimers[alert.key]) {
+        clearTimeout(endTimers[alert.key]);
+        delete endTimers[alert.key];
+        log("el aviso sigue visible:", alert.key);
+      }
+
+      if (!wasActive) {
+        await chrome.storage.local.set({ [alert.key]: true });
+        log("aviso de clima detectado:", alert.key);
+        notifyBackground({
+          action: "weatherAlert",
+          key: alert.key,
+          message: alert.message,
+          badgeColor: alert.badgeColor,
+          badgeTextColor: alert.badgeTextColor
+        });
+      }
+    } else if (wasActive && !endTimers[alert.key]) {
+      log("aviso de clima no visible, esperando para confirmarlo:", alert.key);
+      endTimers[alert.key] = setTimeout(() => {
+        finishWeatherAlert(alert).catch(err => log("error (fin de clima):", err));
+      }, WEATHER_END_GRACE_MS);
     }
   }
 }
