@@ -49,6 +49,23 @@
   <button id="restore">Volver a poner el badge</button>
 </div>
 
+<h2>Reloj del juego (momento del día)</h2>
+<div class="day-night-clock" data-day-night-clock="" data-day-night-phase="day">
+  <i class="fa-solid fa-sun" data-day-night-icon="" aria-hidden="true"></i>
+  <span class="day-night-clock__value">
+    <time datetime="12:25" data-day-night-time="">12:25</time>
+    <span aria-hidden="true">·</span>
+    <span data-day-night-phase-name="">Day</span>
+  </span>
+</div>
+<div class="controls">
+  <button data-phase="dawn" data-name="Dawn">Dawn</button>
+  <button data-phase="day" data-name="Day">Day</button>
+  <button data-phase="dusk" data-name="Dusk">Dusk</button>
+  <button data-phase="night" data-name="Night">Night</button>
+  <button id="tick">Avanzar la hora (sin cambiar de momento)</button>
+</div>
+
 <h2>Registro</h2>
 <div class="log" id="log"></div>
 
@@ -90,6 +107,23 @@ document.getElementById("restore").onclick = () => {
   zone.innerHTML = badgeHTML;
   current = "water";
   log("Badge restaurado (Water)");
+};
+
+// --- Reloj del juego ---
+const clock = document.querySelector("[data-day-night-clock]");
+document.querySelectorAll("button[data-phase]").forEach(b => {
+  b.onclick = () => {
+    clock.setAttribute("data-day-night-phase", b.dataset.phase);
+    clock.querySelector("[data-day-night-phase-name]").textContent = b.dataset.name;
+    log("Momento del día: " + b.dataset.name);
+  };
+});
+let minutes = 12 * 60 + 25;
+document.getElementById("tick").onclick = () => {
+  minutes = (minutes + 1) % 1440;
+  const t = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+  const el = clock.querySelector("time");
+  el.textContent = t; el.setAttribute("datetime", t);
 };
 </script>
 </body>

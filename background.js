@@ -1,20 +1,25 @@
 // ============================================================
-// PokeTaka Alert - Service worker (background)
+// PokeTaka Utilities - Service worker (background)
 // Recibe los avisos del content script y muestra:
 //   - Cambio de tipo favorecido: notificación + badge con color.
 //   - Clima excepcional (se viene / está ocurriendo / terminado):
 //     notificación + "!" sobre el icono mientras dure.
-// Las notificaciones se cierran solas y, al hacer clic en ellas,
-// abren la página de PokeTaka.
-// v1.1.0 - Annabelesca
+//   - Cambio del momento del día: notificación.
+// Antes de mostrar nada se comprueba el interruptor correspondiente del
+// menú (ver settings.js). Las notificaciones se cierran solas y, al hacer
+// clic en ellas, abren la página de PokeTaka.
+// v2.0.0 - Annabelesca
 // ============================================================
+
+// Ajustes compartidos con el menú (SETTINGS_KEY, loadSettings...)
+importScripts("settings.js");
 
 // --- Configuración ---
 
 // Ponlo en true para ver mensajes en la consola del service worker
 // (chrome://extensions → Service worker). Déjalo en false cuando todo
 // funcione.
-const DEBUG = true;
+const DEBUG = false;
 
 // Segundos tras los que se cierra sola cada notificación (en ms)
 const NOTIFICATION_TIMEOUT_MS = 10000;
@@ -26,8 +31,20 @@ const EXPEDITIONS_URL = "https://poketaka.fr/expeditions";
 const PAGE_BY_PREFIX = {
   typeChanged: HOME_URL,
   weatherAlert: EXPEDITIONS_URL,
-  weatherEnded: EXPEDITIONS_URL
+  weatherEnded: EXPEDITIONS_URL,
+  dayPhaseChanged: HOME_URL
 };
+
+// Qué interruptor del menú controla cada tipo de aviso
+const SETTING_BY_ACTION = {
+  typeChanged: "typeChange",
+  weatherAlert: "weatherAlert",
+  weatherEnded: "weatherAlert",
+  dayPhaseChanged: "dayPhase"
+};
+
+// Título de las notificaciones
+const NOTIFICATION_TITLE = "PokeTaka Utilities";
 
 // Texto del badge mientras haya un aviso de clima activo
 const WEATHER_BADGE_TEXT = "!";
@@ -94,7 +111,7 @@ function showNotification(prefix, message) {
   chrome.notifications.create(id, {
     type: "basic",
     iconUrl: "icon128.png",
-    title: "PokeTaka Alert",
+    title: NOTIFICATION_TITLE,
     message,
     priority: 2
   }, (createdId) => {
@@ -151,6 +168,30 @@ async function clearWeatherBadge() {
 
 chrome.runtime.onMessage.addListener((msg) => {
   log("mensaje recibido:", msg);
+  handleMessage(msg).catch(err => log("error al procesar el mensaje:", err));
+});
+
+async function handleMessage(msg) {
+  // ¿Está activado este aviso en el menú? Si no, se ignora. El content
+  // script sigue guardando su estado, así que al reactivarlo no llegan
+  // avisos viejos.
+  const settingId = SETTING_BY_ACTION[msg.action];
+  const settings = await loadSettings();
+  const enabled = settingId ? settings[settingId] : true;
+
+  // Termina un aviso de clima: aunque el aviso esté apagado, el "!" se
+  // quita igualmente para que no se quede pegado si se desactiva a mitad.
+  if (msg.action === "weatherEnded") {
+    if (enabled && msg.message) showNotification("weatherEnded", msg.message);
+    // Si ya no queda ningún aviso activo, se quita el "!"
+    if (!msg.anyActive) await clearWeatherBadge();
+    return;
+  }
+
+  if (!enabled) {
+    log("aviso desactivado en el menú:", msg.action);
+    return;
+  }
 
   // Aparece un aviso de clima (se viene / está ocurriendo)
   if (msg.action === "weatherAlert") {
@@ -159,11 +200,9 @@ chrome.runtime.onMessage.addListener((msg) => {
     return;
   }
 
-  // Termina un aviso de clima
-  if (msg.action === "weatherEnded") {
-    if (msg.message) showNotification("weatherEnded", msg.message);
-    // Si ya no queda ningún aviso activo, se quita el "!"
-    if (!msg.anyActive) clearWeatherBadge().catch(err => log("error:", err));
+  // Cambio del momento del día
+  if (msg.action === "dayPhaseChanged") {
+    showNotification("dayPhaseChanged", `It is now ${msg.name}.`);
     return;
   }
 
@@ -176,9 +215,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     chrome.action.setBadgeBackgroundColor({ color: getColor(msg.newType) });
     chrome.action.setBadgeTextColor({ color: getTextColor(msg.newType) });
   }
-});
+}
 
-// Al hacer clic en el icono, se borra el badge (alerta vista)
-chrome.action.onClicked.addListener(() => {
-  chrome.action.setBadgeText({ text: "" });
-});
+// Nota: el badge ya no se borra al hacer clic en el icono, porque ahora el
+// clic abre el menú. Se borra al abrir el menú (ver popup.js).

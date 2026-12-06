@@ -1,11 +1,15 @@
 // ============================================================
-// PokeTaka Alert - Content script
-// Vigila dos cosas en la página y avisa al background:
+// PokeTaka Utilities - Content script
+// Vigila tres cosas en la página y avisa al background:
 //   1. El icono del "tipo favorecido": avisa cuando CAMBIA.
 //   2. La ventanita "Weather alert" del clima excepcional: avisa
 //      cuando APARECE (se viene), cuando pasa a OCURRIR (con el
 //      nombre del clima) y cuando TERMINA (desaparece).
-// v1.1.0 - Annabelesca
+//   3. El reloj del juego: avisa cuando cambia el momento del día
+//      (Dawn, Day, Dusk, Night).
+// Este script solo DETECTA. Si el aviso se muestra o no depende de los
+// interruptores del menú, que se comprueban en background.js.
+// v2.0.0 - Annabelesca
 // ============================================================
 
 // --- Configuración (lo único que habrá que tocar si la web cambia) ---
@@ -33,6 +37,17 @@ const WEATHER_APPROACHING_VALUE = "approaching";
 // "Exceptional weather in progress: Gust Pass". Este prefijo se quita
 // para quedarnos solo con el nombre ("Gust Pass").
 const WEATHER_PREFIX_REGEX = /^exceptional weather in progress\s*:\s*/i;
+
+// Reloj del juego. Así es en la web (solo lo importante):
+//   <div data-day-night-clock data-day-night-phase="day">
+//     <time data-day-night-time>12:25</time>
+//     <span data-day-night-phase-name>Day</span>
+//   </div>
+// La hora corre muy rápido (10 s reales = 1 min de juego), así que NO se
+// vigila la hora: solo el momento del día (dawn / day / dusk / night).
+const CLOCK_SELECTOR = "[data-day-night-clock]";
+const CLOCK_PHASE_ATTR = "data-day-night-phase";
+const CLOCK_PHASE_NAME_SELECTOR = "[data-day-night-phase-name]";
 
 // Textos de las notificaciones y colores del "!" sobre el icono
 const WEATHER_STATES = {
@@ -69,13 +84,14 @@ const DEBOUNCE_MS = 150;
 // Claves con las que se guarda el estado en chrome.storage.local
 const STORAGE_KEY = "lastType";
 const WEATHER_KEY = "weatherState"; // "approaching" | "active" | sin valor
+const DAY_PHASE_KEY = "dayPhase";   // "dawn" | "day" | "dusk" | "night"
 
 // Claves de versiones anteriores: se borran para no arrastrar estados viejos
 const LEGACY_KEYS = ["weatherAlertActive", "weatherApproaching", "weatherActive"];
 
 // Ponlo en true para ver mensajes en la consola de la página (F12).
 // Déjalo en false cuando todo funcione.
-const DEBUG = true;
+const DEBUG = false;
 
 let timer = null;
 
@@ -85,6 +101,11 @@ let endTimer = null;
 // ¿Se ha llegado a ver la ventanita en ESTA carga de página? Sirve para no
 // anunciar "ha terminado" de algo que ya no estaba cuando abriste la web.
 let seenOnThisPage = false;
+
+// Momento del día visto en ESTA carga de página. Sirve para que, al abrir la
+// web, solo se guarde el momento actual sin avisar (el cambio ya pasó hace
+// rato); a partir de ahí, cada cambio que veamos en directo sí se avisa.
+let dayPhaseSeenOnThisPage = null;
 
 // Cola para que las comprobaciones del clima no se solapen
 let weatherQueue = Promise.resolve();
@@ -263,12 +284,58 @@ function detectWeatherAlert() {
   return weatherQueue;
 }
 
+// --- 3. Momento del día ---
+
+// Lee el reloj del juego. Devuelve null si no se ve, o
+// { phase: "night", name: "Night" }.
+function readDayPhase() {
+  // Se coge el primero que se vea (ignora copias ocultas en la página)
+  const el = [...document.querySelectorAll(CLOCK_SELECTOR)]
+    .find(e => e.checkVisibility?.() !== false);
+  if (!el) return null;
+
+  const name = el.querySelector(CLOCK_PHASE_NAME_SELECTOR)?.textContent?.trim() ?? "";
+  // El código sale del atributo; si faltara, se deduce del nombre visible
+  const phase = (el.getAttribute(CLOCK_PHASE_ATTR) || name).toLowerCase();
+  if (!phase) return null;
+
+  return { phase, name: name || phase };
+}
+
+async function detectDayPhase() {
+  const current = readDayPhase();
+  if (!current) return;
+
+  const firstReadOnPage = dayPhaseSeenOnThisPage === null;
+  dayPhaseSeenOnThisPage = current.phase;
+
+  const stored = await chrome.storage.local.get(DAY_PHASE_KEY);
+  const previous = stored[DAY_PHASE_KEY];
+
+  // Mismo momento que el guardado: nada que hacer (esto también evita que
+  // dos pestañas abiertas avisen las dos del mismo cambio)
+  if (previous === current.phase) return;
+
+  await chrome.storage.local.set({ [DAY_PHASE_KEY]: current.phase });
+  log("momento del día:", previous, "->", current.phase);
+
+  // Al abrir la página (o la primera vez) solo se guarda, sin avisar
+  if (firstReadOnPage || previous === undefined) return;
+
+  notifyBackground({
+    action: "dayPhaseChanged",
+    phase: current.phase,
+    name: current.name
+  });
+}
+
 // --- Observación del DOM ---
 
 // Ejecuta las comprobaciones y muestra en consola cualquier error
 function safeDetect() {
   detectType().catch(err => log("error (tipo):", err));
   detectWeatherAlert();
+  detectDayPhase().catch(err => log("error (momento del día):", err));
 }
 
 // Agrupa ráfagas de cambios en una sola comprobación
@@ -279,14 +346,16 @@ function scheduleDetect() {
 
 // Comprobación cada vez que cambian nodos, texto o los atributos que importan.
 // characterData cubre el caso de que el texto cambie dentro de un elemento
-// que ya existía (por ejemplo, de "approaching" al nombre del clima).
+// que ya existía (por ejemplo, de "approaching" al nombre del clima, o la
+// hora del reloj). El reloj cambia a menudo, pero el debounce lo agrupa y
+// solo se actúa si cambia el momento del día.
 const observer = new MutationObserver(scheduleDetect);
 observer.observe(document.body, {
   childList: true,
   subtree: true,
   characterData: true,
   attributes: true,
-  attributeFilter: ["src", "alt", WEATHER_STATE_ATTR]
+  attributeFilter: ["src", "alt", WEATHER_STATE_ATTR, CLOCK_PHASE_ATTR]
 });
 
 // Limpieza única de claves de versiones anteriores y comprobación inicial

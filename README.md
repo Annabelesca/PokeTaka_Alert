@@ -1,8 +1,8 @@
-# PokeTaka Alert
+# PokeTaka Utilities
 
-![Version](https://img.shields.io/badge/version-1.1.0-7e57c2)
+![Version](https://img.shields.io/badge/version-2.0.0-7e57c2)
 
-A small Chrome extension that tells you when the **Favoured type** changes on [PokeTaka](https://poketaka.fr/home), and when **Exceptional Weather** is approaching or happening on the expeditions page, so you never have to keep checking the page yourself.
+A small Chrome extension with handy notifications for [PokeTaka](https://poketaka.fr/home): it tells you when the **Favoured type** changes, when **Exceptional Weather** is approaching or happening, and (if you want) when the **time of day** changes, so you never have to keep checking the page yourself. You choose which notifications you get from a small menu.
 
 Created by **Annabelesca**.
 
@@ -12,13 +12,13 @@ Created by **Annabelesca**.
 
 ## What it does
 
-PokeTaka shows a *Favoured type* badge on its home page. When that type changes, PokeTaka Alert lets you know right away:
+PokeTaka shows a *Favoured type* badge on its home page. When that type changes, PokeTaka Utilities lets you know right away:
 
 - **A desktop notification** tells you what changed, for example *Water → Fire*.
 - **A small label on the extension icon** shows the new type, in that type's color (orange for Fire, blue for Water, green for Grass, and so on).
 - **It remembers the last type it saw**, even if you close the page or restart your browser. This way you only get alerted when something has really changed.
 
-When you click the extension icon, the label disappears, which means "alert seen".
+When you click the extension icon, the menu opens and the label disappears, which means "alert seen".
 
 Notifications **close on their own after a few seconds**, so they do not pile up. **Click a notification** to jump straight to PokeTaka: it opens the right page, or switches to the tab if it is already open.
 
@@ -30,7 +30,23 @@ On the [expeditions page](https://poketaka.fr/expeditions), it also watches for 
 - **A "!" on the extension icon** while it is on (amber when approaching, red when happening). It goes away when the weather ends or when you click the icon.
 - You get **one alert each time the message appears**, not one every few seconds while it stays on screen.
 
+PokeTaka also has a game clock. If you turn it on, you get **a notification when the time of day changes** (*It is now Dusk.*). Because the game clock runs fast, this one is **off by default**.
+
+## Choose your notifications
+
+Click the extension icon to open a small menu with a switch for each kind of notification:
+
+- **Favoured type**
+- **Exceptional weather**
+- **Time of day** (off by default)
+
+![Notification menu](images/menu.png)
+
+Changes apply right away, and your choices are remembered. While a switch is off, nothing is shown, but the extension keeps watching quietly, so you will not get old alerts when you turn it back on.
+
 ## Screenshots
+
+> Most images below are illustrations that show how things look, not exact screenshots. The menu is rendered from the extension itself, and the Exceptional Weather alert is a real screenshot of the page.
 
 **Desktop notification when the Favoured type changes**
 
@@ -56,6 +72,10 @@ On the [expeditions page](https://poketaka.fr/expeditions), it also watches for 
 
 ![Weather ended](images/notification-weather-ended.png)
 
+**Notification when the time of day changes** (optional)
+
+![Time of day](images/notification-day-phase.png)
+
 **The "!" on the extension icon**
 
 ![Amber exclamation mark](images/toolbar-weather-approaching.png)
@@ -73,14 +93,14 @@ That's all. There is nothing to configure.
 
 ## Installation
 
-PokeTaka Alert is installed manually from the Releases page of this repository. It takes about a minute.
+PokeTaka Utilities is installed manually from the Releases page of this repository. It takes about a minute.
 
-1. **Download the extension.** Go to the [latest release](../../releases/latest) of this repository and download the file `PokeTaka-Alert-v1.1.0.zip` from the **Assets** section at the bottom. (You do not need the files called *Source code*.)
+1. **Download the extension.** Go to the [latest release](../../releases/latest) of this repository and download the file `PokeTaka-Utilities-v2.0.0.zip` from the **Assets** section at the bottom. (You do not need the files called *Source code*.)
 2. **Unzip the file** somewhere you will not delete it later (for example, a folder in your Documents). Chrome needs the folder to stay in place.
 3. **Open the extensions page.** In Chrome, type `chrome://extensions` in the address bar and press Enter.
 4. **Turn on Developer mode.** Use the switch in the top-right corner.
 5. **Load the extension.** Click **Load unpacked** and select the unzipped folder (the one that contains the file `manifest.json`).
-6. **Pin the icon** (recommended). Click the puzzle-piece icon in the Chrome toolbar and then the pin next to *PokeTaka Alert*. This way the colored label is always visible.
+6. **Pin the icon** (recommended). Click the puzzle-piece icon in the Chrome toolbar and then the pin next to *PokeTaka Utilities*. This way the colored label is always visible.
 
 You are done. Open [poketaka.fr](https://poketaka.fr/home) and leave the tab open.
 
@@ -92,7 +112,7 @@ You are done. Open [poketaka.fr](https://poketaka.fr/home) and leave the tab ope
 
 ## Privacy
 
-PokeTaka Alert only runs on poketaka.fr. It does not collect, send or share any data. The only things it stores, on your own computer, are the last type it saw and whether the weather messages are currently showing.
+PokeTaka Utilities only runs on poketaka.fr. It does not collect, send or share any data. The only things it stores, on your own computer, are the last type it saw, whether the weather messages are currently showing, the current time of day and your notification choices.
 
 ## Browser support
 
