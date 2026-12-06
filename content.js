@@ -29,6 +29,11 @@ const WEATHER_VALUE_SELECTOR = ".weather-alert__value";
 const WEATHER_STATE_ATTR = "data-weather-alert";
 const WEATHER_APPROACHING_VALUE = "approaching";
 
+// Cuando el clima está en curso, la web escribe
+// "Exceptional weather in progress: Gust Pass". Este prefijo se quita
+// para quedarnos solo con el nombre ("Gust Pass").
+const WEATHER_PREFIX_REGEX = /^exceptional weather in progress\s*:\s*/i;
+
 // Textos de las notificaciones y colores del "!" sobre el icono
 const WEATHER_STATES = {
   approaching: {
@@ -159,7 +164,7 @@ function readWeatherAlert() {
     .find(e => e.checkVisibility?.() !== false);
   if (!el) return null;
 
-  const detail = (el.querySelector(WEATHER_VALUE_SELECTOR)?.textContent ?? "")
+  const text = (el.querySelector(WEATHER_VALUE_SELECTOR)?.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -167,7 +172,11 @@ function readWeatherAlert() {
   const attr = el.getAttribute(WEATHER_STATE_ATTR);
   const isApproaching = attr
     ? attr === WEATHER_APPROACHING_VALUE
-    : /approa?ching/i.test(detail);
+    : /approa?ching/i.test(text);
+
+  // Nos quedamos solo con el nombre del clima, quitando el prefijo de la web
+  // ("Exceptional weather in progress: Gust Pass" -> "Gust Pass")
+  const detail = text.replace(WEATHER_PREFIX_REGEX, "");
 
   return { state: isApproaching ? "approaching" : "active", detail };
 }
