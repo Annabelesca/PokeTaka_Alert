@@ -32,9 +32,9 @@ On the [expeditions page](https://poketaka.fr/expeditions), it also watches for 
 
 ## Screenshots
 
-**Desktop notification** (Exceptional Weather example)
+**Desktop notification when the Favoured type changes**
 
-![Notification example](images/notification-real.png)
+![Notification example](images/notification.png)
 
 **Colored label on the extension icon**
 
@@ -47,6 +47,20 @@ On the [expeditions page](https://poketaka.fr/expeditions), it also watches for 
 **Exceptional Weather alert on the expeditions page** (this is the message the extension watches for)
 
 ![Weather alert example](images/weather-alert.png)
+
+**Notifications for Exceptional Weather**
+
+![Weather approaching](images/notification-weather-approaching.png)
+
+![Weather happening](images/notification-weather-active.png)
+
+![Weather ended](images/notification-weather-ended.png)
+
+**The "!" on the extension icon**
+
+![Amber exclamation mark](images/toolbar-weather-approaching.png)
+
+![Red exclamation mark](images/toolbar-weather-active.png)
 
 ## How it works
 
