@@ -32,9 +32,9 @@ On the [expeditions page](https://poketaka.fr/expeditions), it also watches for 
 
 ## Screenshots
 
-**Desktop notification**
+**Desktop notification** (Exceptional Weather example)
 
-![Notification example](images/notification.png)
+![Notification example](images/notification-real.png)
 
 **Colored label on the extension icon**
 
@@ -43,6 +43,10 @@ On the [expeditions page](https://poketaka.fr/expeditions), it also watches for 
 **Colors used for each type**
 
 ![Type colors](images/type-colors.png)
+
+**Exceptional Weather alert on the expeditions page** (this is the message the extension watches for)
+
+![Weather alert example](images/weather-alert.png)
 
 ## How it works
 
